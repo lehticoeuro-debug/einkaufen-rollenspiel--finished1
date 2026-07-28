@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Einkaufen auf Deutsch — Rollenspiel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --chalk-dark:#233029;
+    --chalk-darker:#1a241e;
+    --chalk-white:#f4f0e4;
+    --kraft:#e2d3af;
+    --kraft-dark:#c9b587;
+    --mustard:#e3a93e;
+    --tomato:#c1442d;
+    --basil:#6f9e5e;
+    --shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,0.03), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(255,255,255,0.02), transparent 40%),
+      linear-gradient(160deg, var(--chalk-dark), var(--chalk-darker));
+    font-family:'Nunito Sans', sans-serif;
+    color:var(--chalk-white);
+    display:flex;
+    justify-content:center;
+    padding:24px 14px 60px;
+  }
+  .wrap{width:100%; max-width:560px;}
+
+  .sign{ text-align:center; margin-bottom:22px; position:relative; }
+  .sign h1{ font-family:'Caveat', cursive; font-size:2.6rem; font-weight:700; margin:0; letter-spacing:0.5px; color:var(--chalk-white); text-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+  .sign p{ margin:4px 0 0; font-size:0.9rem; opacity:0.65; letter-spacing:0.3px; }
+  .sign::after{ content:""; display:block; width:70px; height:3px; background:var(--mustard); margin:12px auto 0; border-radius:2px; opacity:0.7; }
+
+  .card{ background:var(--kraft); color:#2c2417; border-radius:16px; padding:24px 20px; box-shadow:var(--shadow); position:relative; border:1px solid var(--kraft-dark); }
+  .card::before{ content:""; position:absolute; top:-9px; left:24px; width:44px; height:18px; background:var(--kraft-dark); border-radius:0 0 6px 6px; opacity:0.55; }
+
+  h2.step-title{ font-family:'Caveat', cursive; font-size:1.7rem; margin:0 0 14px; color:#3d2f18; }
+
+  .choice-grid{ display:grid; gap:10px; }
+  .big-btn{ display:block; width:100%; text-align:left; padding:14px 16px; border-radius:12px; border:2px solid transparent; background:#fffaf0; color:#2c2417; font-family:'Nunito Sans', sans-serif; font-weight:700; font-size:1rem; cursor:pointer; transition:all .15s ease; }
+  .big-btn:hover{ border-color:var(--mustard); transform:translateY(-1px); }
+  .big-btn.selected{ background:var(--mustard); color:#2c2417; }
+
+  .nav-row{ margin-top:16px; display:flex; gap:10px; justify-content:flex-end; }
+  .btn{ padding:11px 20px; border-radius:999px; border:none; font-weight:800; font-family:'Nunito Sans', sans-serif; cursor:pointer; font-size:0.95rem; }
+  .btn-primary{ background:var(--chalk-dark); color:var(--chalk-white); }
+  .btn-primary:disabled{ opacity:0.35; cursor:not-allowed; }
+  .btn-ghost{ background:transparent; color:#5c4c2e; border:2px solid #5c4c2e; }
+
+  .hud{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-family:'IBM Plex Mono', monospace; font-size:0.85rem; }
+  .tag{ background:var(--mustard); color:#2c2417; padding:5px 12px; border-radius:999px; font-weight:600; }
+  .score-tag{ background:var(--chalk-white); color:#2c2417; padding:5px 12px; border-radius:999px; font-weight:600; box-shadow:0 3px 0 var(--kraft-dark); }
+
+  .bubble{ background:#fffaf0; border-radius:14px; padding:16px 18px; margin-bottom:14px; }
+  .bubble .speaker{ font-family:'IBM Plex Mono', monospace; font-size:0.75rem; text-transform:uppercase; letter-spacing:1px; color:#8a7a52; margin-bottom:6px; }
+  .bubble .line{ font-size:1.15rem; font-weight:700; line-height:1.4; }
+
+  .hint{ margin:14px 0 6px; font-size:0.92rem; color:#5c4c2e; }
+
+  .action-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .icon-btn{ display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:999px; border:none; background:#2c2417; color:var(--chalk-white); font-weight:700; cursor:pointer; font-size:0.9rem; }
+  .icon-btn.mic{ background:var(--tomato); }
+  .icon-btn:disabled{ opacity:0.4; cursor:not-allowed; }
+  .heard{ margin-top:8px; font-size:0.85rem; font-style:italic; color:#6b5c3a; }
+  .status-pill{ display:inline-block; margin-top:10px; font-size:0.82rem; padding:5px 10px; border-radius:999px; background:#f2d9d9; color:var(--tomato); font-weight:700; }
+  .status-pill.done{ background:#dcecd6; color:var(--basil); }
+
+  .options{ display:grid; gap:10px; margin-top:6px; }
+  .opt-btn{ text-align:left; padding:13px 15px; border-radius:12px; border:2px solid var(--kraft-dark); background:#fffaf0; font-weight:700; cursor:pointer; font-size:0.98rem; color:#2c2417; }
+  .opt-btn:hover{ border-color:var(--chalk-dark); }
+  .opt-btn.correct{ background:var(--basil); color:#fff; border-color:var(--basil); }
+  .opt-btn.wrong{ background:var(--tomato); color:#fff; border-color:var(--tomato); }
+  .opt-btn:disabled{ cursor:default; }
+
+  .feedback{ margin-top:10px; font-weight:800; font-family:'Caveat', cursive; font-size:1.5rem; }
+  .feedback.ok{ color:var(--basil); }
+  .feedback.bad{ color:var(--tomato); }
+
+  .end-stats{ font-family:'IBM Plex Mono', monospace; background:#fffaf0; border-radius:12px; padding:16px; margin:14px 0; line-height:1.9; font-size:0.92rem; }
+  .end-stats b{ color:var(--tomato); }
+
+  .hidden{ display:none !important; }
+
+  @media (max-width: 420px){
+    body{ padding:16px 10px 40px; }
+    .sign h1{ font-size:2.1rem; }
+    .sign p{ font-size:0.82rem; }
+    .card{ padding:18px 15px; border-radius:14px; }
+    .big-btn, .opt-btn{ padding:15px 14px; font-size:0.95rem; }
+    .btn{ padding:13px 18px; font-size:0.92rem; }
+    .icon-btn{ padding:11px 14px; font-size:0.88rem; }
+    .bubble .line{ font-size:1.05rem; }
+  }
+
+  button{ touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="sign">
+    <h1>🧺 Einkaufen auf Deutsch</h1>
+    <p>Rollenspiel — Übe Verkaufsgespräche auf Deutsch (A1.1)</p>
+  </div>
+
+  <div class="card" id="screen-role">
+    <h2 class="step-title">Schritt 1 · Wähle deine Rolle</h2>
+    <div class="choice-grid">
+      <button class="big-btn" data-role="verkaeufer">🧑‍🌾 Verkäufer/in</button>
+      <button class="big-btn" data-role="kaeufer">🧍 Käufer/in</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="screen-scenario">
+    <h2 class="step-title">Schritt 2 · Wähle die Situation</h2>
+    <div class="choice-grid">
+      <button class="big-btn" data-scenario="markt">🍅 Einkaufen auf dem Markt</button>
+      <button class="big-btn" data-scenario="store">🥪 Einkaufen im Convenience Store</button>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" onclick="goTo('screen-role')">← Zurück</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="screen-game">
+    <div class="hud">
+      <span class="tag" id="hud-scenario">Markt</span>
+      <span class="score-tag">⭐ <span id="hud-score">100</span> Punkte</span>
+    </div>
+
+    <div id="block-ai">
+      <div class="bubble">
+        <div class="speaker" id="ai-speaker">Kunde</div>
+        <div class="line" id="ai-line">...</div>
+      </div>
+      <div class="action-row">
+        <button class="icon-btn" onclick="speakCurrent('ai-line')">🔊 Anhören</button>
+        <button class="icon-btn" onclick="speakCurrent('ai-line', true)">🐢 Langsam</button>
+      </div>
+      <p class="hint">Hör dir den Satz gut an.</p>
+      <div class="nav-row">
+        <button class="btn btn-primary" onclick="showStudentTurn()">Weiter →</button>
+      </div>
+    </div>
+
+    <div id="block-student" class="hidden">
+      <div class="bubble">
+        <div class="speaker" id="student-speaker">Verkäufer</div>
+        <div class="line">Wähle die richtige Antwort:</div>
+      </div>
+      <div class="options" id="options"></div>
+      <div class="feedback hidden" id="feedback"></div>
+      <div class="nav-row">
+        <button class="btn btn-ghost" id="back-to-ai-btn" onclick="backToAiLine()">← Zurück</button>
+      </div>
+    </div>
+
+    <div id="block-correct" class="hidden">
+      <div class="bubble">
+        <div class="speaker">✅ Richtig!</div>
+        <div class="line" id="correct-line">...</div>
+      </div>
+      <div class="action-row">
+        <button class="icon-btn" onclick="speakCurrent('correct-line')">🔊 Anhören</button>
+        <button class="icon-btn" onclick="speakCurrent('correct-line', true)">🐢 Langsam</button>
+        <button class="icon-btn mic" id="mic-btn" onclick="tryListen()">🎤 Sprich den Satz nach</button>
+      </div>
+      <div class="heard hidden" id="heard-correct"></div>
+      <div>
+        <span class="status-pill" id="record-status">🔒 Noch nicht gesprochen</span>
+      </div>
+      <div class="nav-row">
+        <button class="btn btn-primary" id="next-btn" onclick="nextRound()" disabled>Nächste Runde →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="screen-end">
+    <h2 class="step-title">🏁 Gespräch beendet!</h2>
+    <div class="end-stats">
+      Anzahl der Gesprächsrunden: <b id="end-total"></b><br>
+      Richtig beim ersten Versuch: <b id="end-first"></b><br>
+      Musste wiederholt werden: <b id="end-retry"></b><br>
+      Endpunktzahl: <b id="end-score"></b>
+    </div>
+    <p style="font-family:'Caveat',cursive; font-size:1.3rem; margin:0 0 12px;">Möchtest du noch einmal spielen?</p>
+    <div class="nav-row">
+      <button class="btn btn-primary" onclick="restartGame()">🔁 Nochmal spielen</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SCRIPTS = {
+  markt: {
+    label: "Einkaufen auf dem Markt",
+    verkaeuferRole: [
+      { kunde:"Guten Tag! Ich hätte gern ein Kilo Tomaten.", verkaeufer:"Gern. Sonst noch etwas?", extra:["Tut mir leid, das kostet zu viel.","Es tut mir leid, ich bin müde."] },
+      { kunde:"Ja, geben Sie mir bitte auch eine Gurke.", verkaeufer:"Die Gurken sind heute leider aus.", extra:["Das freut mich sehr.","Ich nehme keine Gurke."] },
+      { kunde:"Schade. Dann nehme ich zwei Zucchini.", verkaeufer:"Gut, kommt sofort.", extra:["Wie viel Uhr ist es?","Ich habe keine Zucchini gekauft."] },
+      { kunde:"Haben Sie auch Kartoffeln im Angebot?", verkaeufer:"Ja, ein Kilo kostet nur 1 Euro 50.", extra:["Nein, ich brauche keine Kartoffeln.","Das ist meine Schwester."] },
+      { kunde:"Super, dann nehme ich ein Kilo. Was macht das zusammen?", verkaeufer:"Das macht zusammen 6 Euro 20.", extra:["Ich zahle mit Karte.","Das kostet nichts."] },
+      { kunde:"Hier bitte, 10 Euro.", verkaeufer:"Vielen Dank. Hier ist Ihr Wechselgeld: 3 Euro 80.", extra:["Nein, das ist zu wenig Geld.","Ich habe kein Wechselgeld dabei."] },
+      { kunde:"Danke schön! Auf Wiedersehen!", verkaeufer:"Auf Wiedersehen! Schönen Tag noch!", extra:["Ja, ich komme aus Deutschland.","Nein, ich habe keine Zeit."] }
+    ],
+    kaeuferRole: [
+      { verkaeufer:"Guten Tag! Was darf es sein?", kunde:"Guten Tag. Ich hätte gern ein Kilo Tomaten.", kundeExtra:["Tschüss, bis später!","Ja, bitte schön."] },
+      { verkaeufer:"Sonst noch etwas?", kunde:"Ja, geben Sie mir bitte auch eine Gurke.", kundeExtra:["Nein, ich brauche keinen Käse.","Ich bin fertig, danke."] },
+      { verkaeufer:"Wir haben heute leider keine Gurke mehr. Aber die Zucchini sind sehr frisch.", kunde:"Gut, dann nehme ich zwei Zucchini.", kundeExtra:["Wie viel kosten die Bananen?","Nein, ich mag keine Tomaten."] },
+      { verkaeufer:"Möchten Sie noch Kartoffeln? Die sind heute im Angebot.", kunde:"Ja, gern. Ein Kilo bitte.", kundeExtra:["Nein, das schmeckt nicht gut.","Wo finde ich die Kasse?"] },
+      { verkaeufer:"Das macht zusammen 6 Euro 20.", kunde:"Hier bitte, 10 Euro.", kundeExtra:["Das ist sehr günstig, danke.","Ich brauche noch ein Kilo Äpfel."] },
+      { verkaeufer:"Danke schön. Hier ist Ihr Wechselgeld: 3 Euro 80.", kunde:"Vielen Dank. Auf Wiedersehen!", kundeExtra:["Nein, das ist zu viel.","Wo ist der Ausgang?"] },
+      { verkaeufer:"Auf Wiedersehen! Schönen Tag noch!", kunde:"Danke, Ihnen auch!", kundeExtra:["Ja, ich komme aus Deutschland.","Nein, ich habe keine Zeit."] }
+    ]
+  },
+  store: {
+    label: "Einkaufen im Convenience Store",
+    verkaeuferRole: [
+      { kunde:"Guten Tag! Haben Sie auch Wasser?", verkaeufer:"Ja, das Wasser finden Sie im Regal dort hinten.", extra:["Nein, wir haben nur Kaffee.","Guten Tag, wie geht es Ihnen?"] },
+      { kunde:"Danke. Ich hätte auch gern ein Sandwich.", verkaeufer:"Wir haben Sandwiches mit Käse und mit Schinken. Was möchten Sie?", extra:["Wir haben leider keine Sandwiches.","Das Sandwich ist sehr alt."] },
+      { kunde:"Ich nehme das mit Käse, bitte.", verkaeufer:"Gern, das macht 2 Euro 50.", extra:["Ich mag keinen Käse.","Wo ist der Bahnhof?"] },
+      { kunde:"Haben Sie auch etwas Süßes?", verkaeufer:"Wir haben Schokolade im Angebot. Möchten Sie eine Tafel?", extra:["Nein, ich esse nichts Süßes.","Das ist mein Bruder."] },
+      { kunde:"Ja, gern. Was macht das zusammen?", verkaeufer:"Das macht zusammen 7 Euro 40.", extra:["Ich zahle mit Karte.","Ich habe keine Kinder."] },
+      { kunde:"Ich zahle bar. Brauche ich eine Tüte?", verkaeufer:"Möchten Sie eine Tüte? Die kostet 10 Cent.", extra:["Nein, ich habe keine Tüte.","Ich weiß nicht, wo die Tüte ist."] },
+      { kunde:"Nein, danke. Ich habe eine Tasche dabei.", verkaeufer:"Alles klar. Auf Wiedersehen und einen schönen Tag noch!", extra:["Wie viel Uhr ist es?","Ich habe keine Zeit für Sie."] }
+    ],
+    kaeuferRole: [
+      { verkaeufer:"Guten Tag! Kann ich Ihnen helfen?", kunde:"Ja, ich suche eine Flasche Wasser.", kundeExtra:["Nein, ich bin kein Kunde.","Guten Tag, wie geht es Ihnen?"] },
+      { verkaeufer:"Das Wasser finden Sie im Regal dort hinten. Brauchen Sie noch etwas?", kunde:"Ja, ich hätte gern auch ein Sandwich.", kundeExtra:["Nein, ich trinke keinen Kaffee.","Das ist zu teuer."] },
+      { verkaeufer:"Wir haben Sandwiches mit Käse und mit Schinken. Was möchten Sie?", kunde:"Ich nehme das mit Käse, bitte.", kundeExtra:["Ich bin kein Vegetarier.","Der Kaffee ist heiß."] },
+      { verkaeufer:"Möchten Sie auch etwas Süßes? Wir haben Schokolade im Angebot.", kunde:"Ja, eine Tafel Schokolade bitte.", kundeExtra:["Nein, ich habe keinen Hunger.","Wo ist der Bahnhof?"] },
+      { verkaeufer:"Das macht zusammen 7 Euro 40. Zahlen Sie bar oder mit Karte?", kunde:"Ich zahle mit Karte, bitte.", kundeExtra:["Ich zahle nächste Woche.","Ich habe keine Kinder."] },
+      { verkaeufer:"Brauchen Sie noch eine Tüte?", kunde:"Nein, danke. Ich habe eine Tasche dabei.", kundeExtra:["Ja, bitte. Eine Tüte kostet doch nichts, oder?","Ich weiß nicht, wo die Tüte ist."] },
+      { verkaeufer:"Alles klar. Auf Wiedersehen und einen schönen Tag noch!", kunde:"Danke, Ihnen auch! Auf Wiedersehen!", kundeExtra:["Ich habe keine Zeit für Sie.","Wie viel Uhr ist es?"] }
+    ]
+  }
+};
+
+let state = {};
+
+function goTo(id){
+  document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+document.querySelectorAll('#screen-role .big-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    state.role = btn.dataset.role;
+    goTo('screen-scenario');
+  });
+});
+
+document.querySelectorAll('#screen-scenario .big-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    state.scenario = btn.dataset.scenario;
+    startGame();
+  });
+});
+
+function getTurns(){
+  const s = SCRIPTS[state.scenario];
+  return state.role === 'verkaeufer' ? s.verkaeuferRole : s.kaeuferRole;
+}
+
+function startGame(){
+  state.turnIndex = 0;
+  state.score = 100;
+  state.totalTurns = getTurns().length;
+  state.correctFirst = 0;
+  state.retried = 0;
+  state.failedThisTurn = false;
+  document.getElementById('hud-scenario').textContent = SCRIPTS[state.scenario].label;
+  goTo('screen-game');
+  showRound();
+}
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function showRound(){
+  document.getElementById('block-ai').classList.remove('hidden');
+  document.getElementById('block-student').classList.add('hidden');
+  document.getElementById('block-correct').classList.add('hidden');
+  document.getElementById('feedback').classList.add('hidden');
+  state.failedThisTurn = false;
+  state.currentOptions = null;
+
+  const turn = getTurns()[state.turnIndex];
+  const studentIsVerkaeufer = state.role === 'verkaeufer';
+  const aiLine = studentIsVerkaeufer ? turn.kunde : turn.verkaeufer;
+  document.getElementById('ai-speaker').textContent = studentIsVerkaeufer ? 'Kunde' : 'Verkäufer';
+  document.getElementById('ai-line').textContent = aiLine;
+}
+
+function backToAiLine(){
+  document.getElementById('block-student').classList.add('hidden');
+  document.getElementById('block-ai').classList.remove('hidden');
+}
+
+function showStudentTurn(){
+  document.getElementById('block-ai').classList.add('hidden');
+  document.getElementById('block-student').classList.remove('hidden');
+  document.getElementById('feedback').classList.add('hidden');
+
+  const turn = getTurns()[state.turnIndex];
+  const studentIsVerkaeufer = state.role === 'verkaeufer';
+  document.getElementById('student-speaker').textContent = studentIsVerkaeufer ? 'Verkäufer (du)' : 'Kunde (du)';
+
+  let correctAnswer, options;
+  if(state.currentOptions){
+    correctAnswer = studentIsVerkaeufer ? turn.verkaeufer : turn.kunde;
+    options = state.currentOptions;
+  } else if(studentIsVerkaeufer){
+    correctAnswer = turn.verkaeufer;
+    options = shuffle([turn.verkaeufer, ...turn.extra]);
+  } else {
+    correctAnswer = turn.kunde;
+    options = shuffle([turn.kunde, ...turn.kundeExtra]);
+  }
+  state.correctAnswer = correctAnswer;
+  state.currentOptions = options;
+
+  const optWrap = document.getElementById('options');
+  optWrap.innerHTML = '';
+  options.forEach(opt=>{
+    const b = document.createElement('button');
+    b.className = 'opt-btn';
+    b.textContent = opt;
+    b.onclick = ()=>checkAnswer(opt, b);
+    optWrap.appendChild(b);
+  });
+}
+
+function checkAnswer(chosen, btnEl){
+  const allBtns = document.querySelectorAll('#options .opt-btn');
+  const fb = document.getElementById('feedback');
+  if(chosen === state.correctAnswer){
+    allBtns.forEach(b=>b.disabled=true);
+    btnEl.classList.add('correct');
+    fb.textContent = '✅ Richtig!';
+    fb.className = 'feedback ok';
+    fb.classList.remove('hidden');
+
+    if(state.failedThisTurn){
+      state.score += 5;
+      state.retried++;
+    } else {
+      state.score += 10;
+      state.correctFirst++;
+    }
+    document.getElementById('hud-score').textContent = state.score;
+
+    setTimeout(()=>{
+      document.getElementById('block-student').classList.add('hidden');
+      document.getElementById('block-correct').classList.remove('hidden');
+      document.getElementById('correct-line').textContent = state.correctAnswer;
+      document.getElementById('heard-correct').classList.add('hidden');
+      document.getElementById('heard-correct').textContent='';
+      const manualBtn = document.getElementById('manual-confirm-btn');
+      if(manualBtn) manualBtn.remove();
+      const stopBtn = document.getElementById('stop-record-btn');
+      if(stopBtn) stopBtn.remove();
+      const audioWrap = document.getElementById('playback-audio-wrap');
+      if(audioWrap) audioWrap.remove();
+      state.spokenDone = false;
+      document.getElementById('next-btn').disabled = true;
+      const status = document.getElementById('record-status');
+      status.textContent = '🔒 Noch nicht gesprochen';
+      status.classList.remove('done');
+    }, 700);
+  } else {
+    btnEl.classList.add('wrong');
+    btnEl.disabled = true;
+    fb.textContent = '❌ Leider falsch.';
+    fb.className = 'feedback bad';
+    fb.classList.remove('hidden');
+    state.failedThisTurn = true;
+  }
+}
+
+function nextRound(){
+  if(!state.spokenDone) return;
+  state.turnIndex++;
+  if(state.turnIndex >= state.totalTurns){
+    endGame();
+  } else {
+    showRound();
+  }
+}
+
+function endGame(){
+  document.getElementById('end-total').textContent = state.totalTurns;
+  document.getElementById('end-first').textContent = state.correctFirst;
+  document.getElementById('end-retry').textContent = state.retried;
+  document.getElementById('end-score').textContent = state.score;
+  goTo('screen-end');
+}
+
+function restartGame(){
+  state = {};
+  goTo('screen-role');
+}
+
+// ===== Zwei unterschiedliche Stimmen: Verkäufer (männlich, tief, munter) und Kunde (weiblich, weich) =====
+let cachedVoices = [];
+function loadVoices(){ cachedVoices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+if('speechSynthesis' in window){
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function pickGermanVoice(genderHint){
+  const deVoices = cachedVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('de'));
+  if(deVoices.length === 0) return null;
+  const maleHints = ['male','männlich','markus','stefan','hans','conrad','daniel','david','michael','ralf','klaus','yannick','jonas','florian','christian'];
+  const femaleHints = ['female','weiblich','anna','petra','helena','marlene','vicki','katja','martha','maria','sandra','hedda','google deutsch'];
+  const hints = genderHint === 'male' ? maleHints : femaleHints;
+  const match = deVoices.find(v => hints.some(h => v.name.toLowerCase().includes(h)));
+  if(match) return match;
+  // Fallback: bei mehreren Stimmen abwechselnd wählen, sonst die einzige verfügbare Stimme nehmen
+  if(deVoices.length > 1){
+    return genderHint === 'male' ? deVoices[0] : deVoices[deVoices.length - 1];
+  }
+  return deVoices[0];
+}
+
+function getVoiceProfile(speaker){
+  if(speaker === 'Verkäufer'){
+    return { genderHint:'male', pitch:0.72, rate:1.02 };   // tiefer, munter/hohes Tempo
+  }
+  return { genderHint:'female', pitch:1.28, rate:0.92 };    // sanft, etwas langsamer
+}
+
+function speakCurrent(elId, slow){
+  const text = document.getElementById(elId).textContent;
+  if(!('speechSynthesis' in window)){
+    alert('Dieser Browser unterstützt keine Sprachausgabe. Bitte lies den Satz selbst!');
+    return;
+  }
+
+  let speaker;
+  if(elId === 'ai-line'){
+    speaker = document.getElementById('ai-speaker').textContent;
+  } else {
+    speaker = (state.role === 'verkaeufer') ? 'Verkäufer' : 'Kunde';
+  }
+  const profile = getVoiceProfile(speaker);
+  const voice = pickGermanVoice(profile.genderHint);
+
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'de-DE';
+  if(voice) u.voice = voice;
+  u.pitch = profile.pitch;
+  u.rate = slow ? 0.55 : profile.rate;
+  speechSynthesis.speak(u);
+}
+
+function markSpokenDone(heardText){
+  state.spokenDone = true;
+  document.getElementById('next-btn').disabled = false;
+  const status = document.getElementById('record-status');
+  status.textContent = '✅ Gesprochen';
+  status.classList.add('done');
+  if(heardText){
+    const heardEl = document.getElementById('heard-correct');
+    heardEl.textContent = 'Du hast gesagt: "' + heardText + '"';
+    heardEl.classList.remove('hidden');
+  }
+}
+
+// Zeigt einen Audio-Player, damit der Schüler seine eigene Aufnahme noch einmal anhören kann
+function showPlayback(url){
+  let audioWrap = document.getElementById('playback-audio-wrap');
+  if(!audioWrap){
+    audioWrap = document.createElement('div');
+    audioWrap.id = 'playback-audio-wrap';
+    audioWrap.style.marginTop = '10px';
+    document.getElementById('heard-correct').after(audioWrap);
+  }
+  audioWrap.innerHTML = '';
+  const label = document.createElement('div');
+  label.style.fontSize = '0.85rem';
+  label.style.color = '#5c4c2e';
+  label.style.marginBottom = '4px';
+  label.textContent = '🔁 Deine Aufnahme:';
+  audioWrap.appendChild(label);
+  const audio = document.createElement('audio');
+  audio.controls = true;
+  audio.src = url;
+  audio.style.width = '100%';
+  audioWrap.appendChild(audio);
+}
+
+function showStopRecordingButton(recorder){
+  if(document.getElementById('stop-record-btn')) return;
+  const btn = document.createElement('button');
+  btn.id = 'stop-record-btn';
+  btn.className = 'icon-btn mic';
+  btn.style.marginTop = '10px';
+  btn.textContent = '⏹ Aufnahme beenden';
+  btn.onclick = ()=>{
+    recorder.stop();
+    btn.remove();
+  };
+  document.getElementById('heard-correct').after(btn);
+}
+
+async function tryListen(){
+  const heardEl = document.getElementById('heard-correct');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const canRecordAudio = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+
+  if(!canRecordAudio){
+    // Kein Mikrofonzugriff möglich -> nur Spracherkennung (Text) oder manuelle Bestätigung, wie bisher
+    if(!SR){
+      heardEl.textContent = 'Dieses Gerät unterstützt keine Aufnahme. Sprich den Satz laut und bestätige unten.';
+      heardEl.classList.remove('hidden');
+      if(!document.getElementById('manual-confirm-btn')){
+        const btn = document.createElement('button');
+        btn.id = 'manual-confirm-btn';
+        btn.className = 'icon-btn';
+        btn.style.marginTop = '10px';
+        btn.textContent = '✅ Ich habe laut gesprochen';
+        btn.onclick = ()=>markSpokenDone(null);
+        heardEl.after(btn);
+      }
+      return;
+    }
+    try{
+      const rec = new SR();
+      rec.lang = 'de-DE';
+      rec.interimResults = false;
+      heardEl.textContent = '🎙️ Ich höre zu...';
+      heardEl.classList.remove('hidden');
+      rec.onresult = (e)=> markSpokenDone(e.results[0][0].transcript);
+      rec.onerror = ()=>{ heardEl.textContent = 'Ich habe dich nicht verstanden. Versuch es noch einmal!'; markSpokenDone(null); };
+      rec.start();
+    } catch(e){
+      heardEl.textContent = 'Aufnahme auf diesem Gerät nicht möglich.';
+      heardEl.classList.remove('hidden');
+      markSpokenDone(null);
+    }
+    return;
+  }
+
+  // Echte Audioaufnahme, damit der Schüler sich selbst noch einmal anhören kann
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const chunks = [];
+    const recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => { if(e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      showPlayback(URL.createObjectURL(blob));
+      stream.getTracks().forEach(t => t.stop());
+    };
+    recorder.start();
+
+    if(SR){
+      const rec = new SR();
+      rec.lang = 'de-DE';
+      rec.interimResults = false;
+      heardEl.textContent = '🎙️ Ich höre zu...';
+      heardEl.classList.remove('hidden');
+      rec.onresult = (e)=> markSpokenDone(e.results[0][0].transcript);
+      rec.onerror = ()=>{ heardEl.textContent = 'Ich habe dich nicht verstanden. Versuch es noch einmal!'; markSpokenDone(null); };
+      rec.onend = ()=>{ if(recorder.state !== 'inactive') recorder.stop(); };
+      rec.start();
+    } else {
+      heardEl.textContent = '🎙️ Aufnahme läuft... Sprich jetzt den Satz und bestätige danach.';
+      heardEl.classList.remove('hidden');
+      showStopRecordingButton(recorder);
+      markSpokenDone(null);
+    }
+  } catch(err){
+    heardEl.textContent = 'Mikrofonzugriff nicht möglich. Bitte Berechtigung erlauben, oder bestätige unten.';
+    heardEl.classList.remove('hidden');
+    if(!document.getElementById('manual-confirm-btn')){
+      const btn = document.createElement('button');
+      btn.id = 'manual-confirm-btn';
+      btn.className = 'icon-btn';
+      btn.style.marginTop = '10px';
+      btn.textContent = '✅ Ich habe laut gesprochen';
+      btn.onclick = ()=>markSpokenDone(null);
+      heardEl.after(btn);
+    }
+  }
+}
+</script>
+</body>
+</html>
